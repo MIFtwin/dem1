@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Производственные цеха</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Название цеха</th>
+            <th>Тип цеха</th>
+            <th>Количество человек</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for workshop in data.workshops %}
+        <tr>
+            <td>{{ workshop['Название цеха'] }}</td>
+            <td>{{ workshop['Тип цеха'] }}</td>
+            <td>{{ workshop['Количество человек для производства'] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<h3>Распределение по типам цехов</h3>
+<div class="card">
+    {% set types = {} %}
+    {% for workshop in data.workshops %}
+        {% set type = workshop['Тип цеха'] %}
+        {% if type not in types %}
+            {% set _ = types.update({type: 1}) %}
+        {% else %}
+            {% set _ = types.update({type: types[type] + 1}) %}
+        {% endif %}
+    {% endfor %}
+    
+    {% for type, count in types.items() %}
+    <p>{{ type }}: {{ count }} цехов</p>
+    {% endfor %}
+</div>
+{% endblock %}

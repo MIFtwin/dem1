@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Управление сотрудниками</h2>
+
+<!-- Карточка: Добавление сотрудника -->
+<div class="card">
+    <h3>Добавить сотрудника</h3>
+    <form action="{{ url_for('add_employee') }}" method="POST" onsubmit="return validateEmployeeForm()">
+        <div class="form-group">
+            <label for="full_name">ФИО:</label>
+            <input type="text" id="full_name" name="full_name" required
+                   pattern="[А-Яа-яЁё\s]{5,}"
+                   title="Только русские буквы и пробелы, минимум 5 символов">
+            <small>Только русские буквы и пробелы, минимум 5 символов</small>
+        </div>
+        <div class="form-group">
+            <label for="position">Должность:</label>
+            <input type="text" id="position" name="position" required>
+        </div>
+        <div class="form-group">
+            <label for="equipment_access">Допуск к оборудованию:</label>
+            <input type="text" id="equipment_access" name="equipment_access"
+                   placeholder="Например: Станки, ПК, Спецоборудование">
+        </div>
+        <div class="form-group">
+            <label for="bank_details">Банковские реквизиты:</label>
+            <textarea id="bank_details" name="bank_details" rows="3"
+                      placeholder="Банк, расчетный счет, ИНН и т.д."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="medical_info">Медицинская информация:</label>
+            <textarea id="medical_info" name="medical_info" rows="3"
+                      placeholder="Группа здоровья, противопоказания и т.д."></textarea>
+        </div>
+        <button type="submit" class="btn">Добавить сотрудника</button>
+    </form>
+</div>
+
+<!-- Карточка: Список сотрудников -->
+<div class="card">
+    <h3>Список сотрудников</h3>
+    {% if employees %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>ФИО</th>
+                <th>Должность</th>
+                <th>Допуск к оборудованию</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for employee in employees %}
+            <tr>
+                <td>{{ employee['id'] }}</td>
+                <td>{{ employee['full_name'] }}</td>
+                <td>{{ employee['position'] }}</td>
+                <td>{{ employee['equipment_access'] or 'Не указан' }}</td>
+                <td>
+                    <button onclick="openEditEmployeeModal({{ employee.id }})" class="btn">Редактировать</button>
+                    <a href="{{ url_for('delete_employee', id=employee['id']) }}"
+                       onclick="return confirm('Удалить сотрудника?')"
+                       class="btn">Удалить</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Сотрудников пока нет</p>
+    {% endif %}
+</div>
+
+<!-- Карточка: Кадровая система -->
+<div class="card">
+    <h3>Кадровая система</h3>
+    <p>Функции управления персоналом:</p>
+    <ul>
+        <li>Учет сотрудников и их данных</li>
+        <li>Управление допусками к оборудованию</li>
+        <li>Контроль рабочего времени</li>
+        <li>Управление банковскими реквизитами</li>
+        <li>Медицинские данные и состояние здоровья</li>
+    </ul>
+</div>
+
+<!-- Модальное окно для редактирования сотрудника -->
+<div id="editEmployeeModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeEditEmployeeModal()">&times;</span>
+        <h3>Редактирование сотрудника</h3>
+        <form id="editEmployeeForm" method="POST">
+            <input type="hidden" id="edit_id" name="id">
+            <div class="form-group">
+                <label for="edit_full_name">ФИО:</label>
+                <input type="text" id="edit_full_name" name="full_name" required
+                       pattern="[А-Яа-яЁё\s]{5,}"
+                       title="Только русские буквы и пробелы, минимум 5 символов">
+            </div>
+            <div class="form-group">
+                <label for="edit_position">Должность:</label>
+                <input type="text" id="edit_position" name="position" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_equipment_access">Допуск к оборудованию:</label>
+                <input type="text" id="edit_equipment_access" name="equipment_access"
+                       placeholder="Например: Станки, ПК, Спецоборудование">
+            </div>
+            <div class="form-group">
+                <label for="edit_bank_details">Банковские реквизиты:</label>
+                <textarea id="edit_bank_details" name="bank_details" rows="3"
+                          placeholder="Банк, расчетный счет, ИНН и т.д."></textarea>
+            </div>
+            <div class="form-group">
+                <label for="edit_medical_info">Медицинская информация:</label>
+                <textarea id="edit_medical_info" name="medical_info" rows="3"
+                          placeholder="Группа здоровья, противопоказания и т.д."></textarea>
+            </div>
+            <button type="submit" class="btn">Сохранить изменения</button>
+            <button type="button" onclick="closeEditEmployeeModal()" class="btn">Отмена</button>
+        </form>
+    </div>
+</div>
+
+<!-- Скрипты -->
+<script>
+// Простая функция для получения данных сотрудника
+async function getEmployeeData(employeeId) {
+    try {
+        // Здесь мы получаем данные из таблицы на странице
+        const employees = {{ employees|tojson }};
+        return employees.find(e => e.id === employeeId);
+    } catch (error) {
+        console.error('Error getting employee data:', error);
+        return null;
+    }
+}
+
+// Открытие модального окна
+async function openEditEmployeeModal(employeeId) {
+    const employee = await getEmployeeData(employeeId);
+    if (employee) {
+        document.getElementById('edit_id').value = employee.id;
+        document.getElementById('edit_full_name').value = employee.full_name || '';
+        document.getElementById('edit_position').value = employee.position || '';
+        document.getElementById('edit_equipment_access').value = employee.equipment_access || '';
+        document.getElementById('edit_bank_details').value = employee.bank_details || '';
+        document.getElementById('edit_medical_info').value = employee.medical_info || '';
+        
+        // Устанавливаем action для формы
+        document.getElementById('editEmployeeForm').action = "/update_employee/" + employee.id;
+        document.getElementById('editEmployeeModal').style.display = 'block';
+    }
+}
+
+// Закрытие модального окна
+function closeEditEmployeeModal() {
+    document.getElementById('editEmployeeModal').style.display = 'none';
+}
+
+// Валидация формы
+function validateEmployeeForm() {
+    const fullName = document.getElementById('full_name');
+    const position = document.getElementById('position');
+    const russianRegex = /^[А-Яа-яЁё\s]+$/;
+    
+    if (!russianRegex.test(fullName.value)) {
+        alert('ФИО должно содержать только русские буквы и пробелы');
+        fullName.focus();
+        return false;
+    }
+    if (fullName.value.length < 5) {
+        alert('ФИО должно содержать минимум 5 символов');
+        fullName.focus();
+        return false;
+    }
+    if (position.value.length < 2) {
+        alert('Должность должна содержать минимум 2 символа');
+        position.focus();
+        return false;
+    }
+    return true;
+}
+
+// Обработчик клика вне модального окна
+window.onclick = function(event) {
+    const modal = document.getElementById('editEmployeeModal');
+    if (event.target == modal) {
+        closeEditEmployeeModal();
+    }
+}
+</script>
+{% endblock %}

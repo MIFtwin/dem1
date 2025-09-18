@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Комфорт - Производство мебели</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Candara&display=swap" rel="stylesheet">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <img src="{{ url_for('static', filename='comfort.png') }}" alt="Логотип Комфорт" class="logo">
+            <h1>Производственная компания "Комфорт"</h1>
+        </div>
+        <nav>
+            <ul>
+                <li><a href="{{ url_for('index') }}">Главная</a></li>
+                <li><a href="{{ url_for('products') }}">Продукция</a></li>
+                <li><a href="{{ url_for('materials') }}">Материалы</a></li>
+                <li><a href="{{ url_for('production') }}">Производство</a></li>
+                <li><a href="{{ url_for('partners') }}">Партнеры</a></li>
+                <li><a href="{{ url_for('employees') }}">Сотрудники</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Производственная компания "Комфорт". Все права защищены.</p>
+    </footer>
+</body>
+</html>

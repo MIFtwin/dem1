@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Типы материалов</h2>
+
+<table>
+    <thead>
+        <tr>
+            <th>Тип материала</th>
+            <th>Процент потерь сырья</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for material in data.material_types %}
+        <tr>
+            <td>{{ material['Тип материала'] }}</td>
+            <td>{{ (material['Процент потерь сырья'] * 100)|round(2) }}%</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="card">
+    <h3>Статистика по материалам</h3>
+    <p>Общее количество типов материалов: {{ data.material_types|length }}</p>
+    <p>Средний процент потерь: 
+        {{ (data.material_types|map(attribute='Процент потерь сырья')|sum / data.material_types|length * 100)|round(2) }}%
+    </p>
+</div>
+{% endblock %}

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Каталог продукции</h2>
+
+<div class="filters">
+    <input type="text" id="searchInput" placeholder="Поиск продукции..." onkeyup="filterProducts()">
+    <select id="typeFilter" onchange="filterProducts()">
+        <option value="">Все типы</option>
+        {% for type in data.product_types %}
+        <option value="{{ type['Тип продукции'] }}">{{ type['Тип продукции'] }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<table id="productsTable">
+    <thead>
+        <tr>
+            <th>Тип продукции</th>
+            <th>Наименование</th>
+            <th>Артикул</th>
+            <th>Минимальная стоимость</th>
+            <th>Основной материал</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for product in data.products %}
+        <tr>
+            <td>{{ product['Тип продукции'] }}</td>
+            <td>{{ product['Наименование продукции'] }}</td>
+            <td>{{ product['Артикул'] }}</td>
+            <td>{{ product['Минимальная стоимость для партнера'] }} руб.</td>
+            <td>{{ product['Основной материал'] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<script>
+function filterProducts() {
+    const searchText = document.getElementById('searchInput').value.toLowerCase();
+    const typeFilter = document.getElementById('typeFilter').value;
+    const table = document.getElementById('productsTable');
+    const rows = table.getElementsByTagName('tbody')[0].getElementsByTagName('tr');
+    
+    for (let row of rows) {
+        const name = row.cells[1].textContent.toLowerCase();
+        const type = row.cells[0].textContent;
+        const matchesSearch = name.includes(searchText);
+        const matchesType = typeFilter === '' || type === typeFilter;
+        
+        row.style.display = (matchesSearch && matchesType) ? '' : 'none';
+    }
+}
+</script>
+{% endblock %}

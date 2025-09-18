@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Управление партнерами</h2>
+
+<div class="card">
+    <h3>Добавить нового партнера</h3>
+    <form action="{{ url_for('add_partner') }}" method="POST" onsubmit="return validatePartnerForm()">
+        <div class="form-group">
+            <label for="name">Название партнера:</label>
+            <input type="text" id="name" name="name" required>
+        </div>
+        <div class="form-group">
+            <label for="email">Email:</label>
+            <input type="email" id="email" name="email">
+        </div>
+        <div class="form-group">
+            <label for="phone">Телефон:</label>
+            <input type="tel" id="phone" name="phone">
+        </div>
+        <div class="form-group">
+            <label for="rating">Рейтинг:</label>
+            <input type="number" id="rating" name="rating" min="0" max="10" value="0">
+        </div>
+        <div class="form-group">
+            <label for="sales_volume">Объем продаж (руб.):</label>
+            <input type="number" id="sales_volume" name="sales_volume" min="0" value="0" step="1000">
+        </div>
+        <button type="submit" class="btn">Добавить партнера</button>
+    </form>
+    <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+        Скидка рассчитывается автоматически:
+        <strong>0-100к руб. — 0%</strong>,
+        <strong>100-500к руб. — 5%</strong>,
+        <strong>500к-1млн руб. — 10%</strong>,
+        <strong>более 1млн руб. — 15%</strong>
+    </p>
+</div>
+
+<div class="card">
+    <h3>Список партнеров</h3>
+    {% if partners %}
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Название</th>
+                <th>Email</th>
+                <th>Телефон</th>
+                <th>Рейтинг</th>
+                <th>Объем продаж</th>
+                <th>Скидка</th>
+                <th>Действия</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for partner in partners %}
+            <tr>
+                <td>{{ partner['id'] }}</td>
+                <td>{{ partner['name'] }}</td>
+                <td>{{ partner['email'] or '-' }}</td>
+                <td>{{ partner['phone'] or '-' }}</td>
+                <td>{{ partner['rating'] }}</td>
+                <td>{{ "{:,.0f}".format(partner['sales_volume'] or 0) }} руб.</td>
+                <td>{{ partner['discount'] or 0 }}%</td>
+                <td>
+                    <button onclick="openEditPartnerModal({{ partner.id }})" class="btn">
+                        Редактировать
+                    </button>
+                    <a href="{{ url_for('delete_partner', id=partner['id']) }}"
+                       onclick="return confirm('Удалить партнера?')"
+                       class="btn">
+                        Удалить
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p>Партнеров пока нет</p>
+    {% endif %}
+</div>
+
+<!-- Модальное окно для редактирования партнера -->
+<div id="editPartnerModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeEditPartnerModal()">&times;</span>
+        <h3>Редактирование партнера</h3>
+        <form id="editPartnerForm" method="POST">
+            <input type="hidden" id="edit_id" name="id">
+            <div class="form-group">
+                <label for="edit_name">Название партнера:</label>
+                <input type="text" id="edit_name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="edit_email">Email:</label>
+                <input type="email" id="edit_email" name="email">
+            </div>
+            <div class="form-group">
+                <label for="edit_phone">Телефон:</label>
+                <input type="tel" id="edit_phone" name="phone">
+            </div>
+            <div class="form-group">
+                <label for="edit_rating">Рейтинг:</label>
+                <input type="number" id="edit_rating" name="rating" min="0" max="10">
+            </div>
+            <div class="form-group">
+                <label for="edit_sales_volume">Объем продаж (руб.):</label>
+                <input type="number" id="edit_sales_volume" name="sales_volume" min="0" step="1000">
+            </div>
+            <button type="submit" class="btn">Сохранить изменения</button>
+            <button type="button" onclick="closeEditPartnerModal()" class="btn">Отмена</button>
+        </form>
+        <p style="margin-top: 10px; font-size: 0.9em; color: #666;">
+            Скидка пересчитается автоматически при сохранении
+        </p>
+    </div>
+</div>
+
+<script>
+// Простая функция для получения данных партнера
+async function getPartnerData(partnerId) {
+    try {
+        // Здесь мы получаем данные из таблицы на странице
+        const partners = {{ partners|tojson }};
+        return partners.find(p => p.id === partnerId);
+    } catch (error) {
+        console.error('Error getting partner data:', error);
+        return null;
+    }
+}
+
+// Открытие модального окна
+async function openEditPartnerModal(partnerId) {
+    const partner = await getPartnerData(partnerId);
+    if (partner) {
+        document.getElementById('edit_id').value = partner.id;
+        document.getElementById('edit_name').value = partner.name || '';
+        document.getElementById('edit_email').value = partner.email || '';
+        document.getElementById('edit_phone').value = partner.phone || '';
+        document.getElementById('edit_rating').value = partner.rating || 0;
+        document.getElementById('edit_sales_volume').value = partner.sales_volume || 0;
+        
+        // Устанавливаем action для формы
+        document.getElementById('editPartnerForm').action = "/update_partner/" + partner.id;
+        document.getElementById('editPartnerModal').style.display = 'block';
+    }
+}
+
+// Закрытие модального окна
+function closeEditPartnerModal() {
+    document.getElementById('editPartnerModal').style.display = 'none';
+}
+
+// Валидация формы
+function validatePartnerForm() {
+    const name = document.getElementById('name');
+    const email = document.getElementById('email');
+    
+    if (name.value.length < 2) {
+        alert('Название партнера должно содержать минимум 2 символа');
+        name.focus();
+        return false;
+    }
+    
+    if (email.value && !email.value.includes('@')) {
+        alert('Введите корректный email адрес');
+        email.focus();
+        return false;
+    }
+    
+    return true;
+}
+
+// Обработчик клика вне модального окна
+window.onclick = function(event) {
+    const modal = document.getElementById('editPartnerModal');
+    if (event.target == modal) {
+        closeEditPartnerModal();
+    }
+}
+</script>
+{% endblock %}
